@@ -1,83 +1,337 @@
-<!doctype html>
-
-<!-- ASSIGN OUR ANGULAR MODULE -->
-<html ng-app="scotchTodo">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-	<!-- META -->
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1"><!-- Optimize mobile viewport -->
-
-	<title>Node/Angular Todo App</title>
-
-	<!-- SCROLLS -->
-	<link rel="stylesheet" href="//netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap.min.css"><!-- load bootstrap -->
-	<link rel="stylesheet" href="//netdna.bootstrapcdn.com/font-awesome/4.0.3/css/font-awesome.min.css">
-	<style>
-		html 					{ overflow-y:scroll; }
-		body 					{ padding-top:50px; }
-		#todo-list 				{ margin-bottom:30px; }
-		#todo-form 	 			{ margin-bottom:50px; }
-	</style>
-
-	<!-- SPELLS -->
-	<script src="//ajax.googleapis.com/ajax/libs/angularjs/1.2.16/angular.min.js"></script><!-- load angular -->
-
-	<script src="js/controllers/main.js"></script> <!-- load up our controller -->
-	<script src="js/services/todos.js"></script> <!-- load our todo service -->
-	<script src="js/core.js"></script> <!-- load our main application -->
-
+  <meta charset="utf-8" />
+  <title>Todo App — Advanced</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background:#f5f7fb; }
+    .container { max-width: 900px; margin: 0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0 0 10px 0; font-size:20px; }
+    .card { background:#fff; padding:12px; border-radius:8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom:12px; }
+    .row { display:flex; gap:8px; align-items:center; }
+    input[type="text"], input[type="date"], select { padding:8px; border:1px solid #ccc; border-radius:6px; }
+    button { padding:8px 10px; border:none; border-radius:6px; cursor:pointer; background:#0078ff; color:white; }
+    button.secondary { background:#666; }
+    ul { list-style:none; padding:0; margin:0; }
+    li { display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:6px; margin-bottom:8px; }
+    .todo-left { display:flex; gap:12px; align-items:center; }
+    .cat { font-size:12px; padding:4px 6px; border-radius:4px; background:#eee; }
+    .priority-low { color:green; font-weight:600; }
+    .priority-medium { color:orange; font-weight:600; }
+    .priority-high { color:red; font-weight:700; }
+    .completed { text-decoration:line-through; color:gray; }
+    .overdue { background:#ffe6e6 !important; }
+    .filters { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+    .small-btn { padding:6px 8px; font-size:13px; background:#444; color:#fff; border-radius:6px; }
+    .danger { background:#c62828; }
+    .muted { color:#666; font-size:13px; }
+    .flex { display:flex; gap:8px; align-items:center; }
+    .sp { flex:1; }
+    .right-actions { display:flex; gap:6px; }
+    .search { width:220px; }
+    .hidden { display:none; }
+  </style>
 </head>
-<!-- SET THE CONTROLLER -->
-<body ng-controller="mainController">
-	<div class="container">
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Todo App — Advanced</h1>
+        <div class="muted">Persistent storage • auth • categories • due dates • priority</div>
+      </div>
+      <div id="auth-area" class="muted"></div>
+    </header>
 
-		<!-- HEADER AND TODO COUNT -->
-		<div class="jumbotron text-center">
-			<h1>I'm a Todo-aholic <span class="label label-info">{{ todos.length }}</span></h1>
-		</div>
+    <!-- Auth card -->
+    <div id="auth-card" class="card">
+      <div id="not-logged">
+        <div class="row" style="gap:6px;">
+          <input id="username" type="text" placeholder="username">
+          <input id="password" type="text" placeholder="password">
+          <button id="btn-register">Register</button>
+          <button id="btn-login" class="secondary">Login</button>
+        </div>
+      </div>
+      <div id="logged-in" class="hidden">
+        Logged in as <strong id="me"></strong>
+        <button id="btn-logout" class="small-btn danger" style="margin-left:10px;">Logout</button>
+      </div>
+    </div>
 
-		<!-- TODO LIST -->
-		<div id="todo-list" class="row">
-			<div class="col-sm-4 col-sm-offset-4">
+    <!-- Add todo -->
+    <div id="todo-controls" class="card hidden">
+      <div class="row" style="flex-wrap:wrap;">
+        <input id="task-input" type="text" placeholder="Enter task" style="flex:1;">
+        <select id="category-select">
+          <option>General</option>
+          <option>Work</option>
+          <option>Personal</option>
+          <option>Shopping</option>
+          <option>Study</option>
+          <option>Urgent</option>
+        </select>
+        <input id="due-date" type="date">
+        <select id="priority-select">
+          <option>Low</option>
+          <option>Medium</option>
+          <option>High</option>
+        </select>
+        <button id="add-btn">Add</button>
+      </div>
 
-				
+      <div class="filters" style="margin-top:10px;">
+        <button class="small-btn" onclick="applyFilter('all')">All</button>
+        <button class="small-btn" onclick="applyFilter('pending')">Pending</button>
+        <button class="small-btn" onclick="applyFilter('completed')">Completed</button>
+        <div style="width:8px;"></div>
+        <button class="small-btn" onclick="setCategoryFilter('All')">Cat:All</button>
+        <button class="small-btn" onclick="setCategoryFilter('Work')">Work</button>
+        <button class="small-btn" onclick="setCategoryFilter('Personal')">Personal</button>
+        <button class="small-btn" onclick="setCategoryFilter('Urgent')">Urgent</button>
 
-				<!-- LOOP OVER THE TODOS IN $scope.todos -->
-				<div class="checkbox" ng-repeat="todo in todos">
-					<label>
-						<input type="checkbox" ng-click="deleteTodo(todo._id)"> {{ todo.text }}
-					</label>
-				</div>
+        <div style="margin-left:auto;" class="flex">
+          <input id="search-q" type="text" class="search" placeholder="Search tasks...">
+          <button class="small-btn" onclick="searchQ()">Search</button>
+          <button class="small-btn secondary" onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+    </div>
 
-				<p class="text-center" ng-show="loading">
-					<span class="fa fa-spinner fa-spin fa-3x"></span>
-				</p>
+    <!-- Todos list -->
+    <div id="todos-card" class="card hidden">
+      <h3 style="margin-top:0">Your Todos</h3>
+      <ul id="todo-list"></ul>
+      <div id="empty-msg" class="muted hidden">No todos yet</div>
+    </div>
 
-			</div>
-		</div>
+    <div id="notes" style="margin-top:12px;" class="muted">
+      Tip: Data is saved in server-side JSON files (data/users.json and data/todos.json). For production, use a real database.
+    </div>
+  </div>
 
-		<!-- FORM TO CREATE TODOS -->
-		<div id="todo-form" class="row">
-			<div class="col-sm-8 col-sm-offset-2 text-center">
-				<form>
-					<div class="form-group">
+<script>
+const API = "";
+let currentFilter = { status: "all", category: "All", q: "" };
 
-						<!-- BIND THIS VALUE TO formData.text IN ANGULAR -->
-						<input type="text" class="form-control input-lg text-center" placeholder="I want to buy a puppy that will love me forever" ng-model="formData.text">
-					</div>
+async function checkAuth() {
+  const res = await fetch("/me");
+  const data = await res.json();
+  if (data.loggedIn) {
+    document.getElementById("not-logged").classList.add("hidden");
+    document.getElementById("logged-in").classList.remove("hidden");
+    document.getElementById("todo-controls").classList.remove("hidden");
+    document.getElementById("todos-card").classList.remove("hidden");
+    document.getElementById("me").innerText = data.username;
+    document.getElementById("auth-area").innerText = data.username;
+    loadTodos();
+  } else {
+    document.getElementById("not-logged").classList.remove("hidden");
+    document.getElementById("logged-in").classList.add("hidden");
+    document.getElementById("todo-controls").classList.add("hidden");
+    document.getElementById("todos-card").classList.add("hidden");
+    document.getElementById("auth-area").innerText = "Not signed in";
+    document.getElementById("todo-list").innerHTML = "";
+  }
+}
 
-					<!-- createToDo() WILL CREATE NEW TODOS -->
-					<button type="submit" class="btn btn-primary btn-lg" ng-click="createTodo()">Add</button>
-				</form>
-			</div>
-		</div>
+document.getElementById("btn-register").addEventListener("click", async () => {
+  const u = document.getElementById("username").value.trim();
+  const p = document.getElementById("password").value;
+  if (!u || !p) return alert("Enter username and password");
+  const res = await fetch("/register", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username:u,password:p}) });
+  const data = await res.json();
+  if (res.ok) { alert("Registered & logged in"); checkAuth(); } else alert(data.message || "Register failed");
+});
 
-		<div class="text-center text-muted">
-			<p>A demo by <a href="http://scotch.io">Scotch</a>.</p>
-			<p>Read the <a href="http://scotch.io/tutorials/javascript/creating-a-single-page-todo-app-with-node-and-angular">tutorial</a>.</p>
-		</div>
+document.getElementById("btn-login").addEventListener("click", async () => {
+  const u = document.getElementById("username").value.trim();
+  const p = document.getElementById("password").value;
+  if (!u || !p) return alert("Enter username and password");
+  const res = await fetch("/login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username:u,password:p}) });
+  const data = await res.json();
+  if (res.ok) { alert("Login successful"); checkAuth(); } else alert(data.message || "Login failed");
+});
 
-	</div>
+document.getElementById("btn-logout").addEventListener("click", async () => {
+  await fetch("/logout", { method: "POST" });
+  alert("Logged out");
+  checkAuth();
+});
 
+document.getElementById("add-btn").addEventListener("click", async () => {
+  const task = document.getElementById("task-input").value.trim();
+  const category = document.getElementById("category-select").value;
+  const dueDate = document.getElementById("due-date").value || "";
+  const priority = document.getElementById("priority-select").value;
+
+  if (!task) return alert("Task cannot be empty");
+
+  const res = await fetch("/todos", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ task, category, dueDate, priority })
+  });
+  if (res.ok) {
+    document.getElementById("task-input").value = "";
+    document.getElementById("due-date").value = "";
+    loadTodos();
+  } else {
+    const d = await res.json();
+    alert(d.message || "Failed to add");
+  }
+});
+
+async function loadTodos() {
+  // build query string
+  const params = new URLSearchParams();
+  if (currentFilter.category && currentFilter.category !== "All") params.set("category", currentFilter.category);
+  if (currentFilter.status && currentFilter.status !== "all") params.set("status", currentFilter.status);
+  if (currentFilter.q) params.set("q", currentFilter.q);
+
+  const res = await fetch("/todos" + (params.toString() ? ("?" + params.toString()) : ""));
+  if (!res.ok) {
+    // probably unauthorized
+    checkAuth();
+    return;
+  }
+  const todos = await res.json();
+  renderTodos(todos);
+}
+
+function formatDate(d) {
+  if (!d) return "";
+  const dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString();
+}
+
+function isOverdue(todo) {
+  if (!todo.dueDate) return false;
+  const due = new Date(todo.dueDate);
+  const now = new Date();
+  // compare only date part: overdue if due < today and not completed
+  return !todo.completed && (due.setHours(0,0,0,0) < now.setHours(0,0,0,0));
+}
+
+function renderTodos(todos) {
+  const ul = document.getElementById("todo-list");
+  ul.innerHTML = "";
+  if (!todos || todos.length === 0) {
+    document.getElementById("empty-msg").classList.remove("hidden");
+    return;
+  } else {
+    document.getElementById("empty-msg").classList.add("hidden");
+  }
+
+  todos.forEach(todo => {
+    const li = document.createElement("li");
+    li.className = "card";
+    if (isOverdue(todo)) li.classList.add("overdue");
+
+    // left side
+    const left = document.createElement("div");
+    left.className = "todo-left";
+
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = todo.completed;
+    chk.addEventListener("change", () => toggleTodo(todo.id));
+
+    const span = document.createElement("div");
+    span.innerHTML = `<div class="${todo.completed ? 'completed' : ''}">${escapeHtml(todo.task)}</div>
+      <div class="muted" style="font-size:12px;">${escapeHtml(todo.category)} • ${formatDate(todo.dueDate)} </div>`;
+
+    left.appendChild(chk);
+    left.appendChild(span);
+
+    // right side actions
+    const right = document.createElement("div");
+    right.className = "right-actions";
+
+    // priority badge
+    const pri = document.createElement("div");
+    pri.textContent = todo.priority;
+    pri.className = (todo.priority === "High" ? "priority-high" : (todo.priority === "Medium" ? "priority-medium" : "priority-low"));
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "small-btn";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => editTodoPrompt(todo));
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "small-btn danger";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", () => deleteTodo(todo.id));
+
+    right.appendChild(pri);
+    right.appendChild(editBtn);
+    right.appendChild(delBtn);
+
+    li.appendChild(left);
+    li.appendChild(right);
+    ul.appendChild(li);
+  });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+async function toggleTodo(id) {
+  await fetch("/todos/" + id + "/toggle", { method: "PUT" });
+  loadTodos();
+}
+
+async function deleteTodo(id) {
+  if (!confirm("Delete this todo?")) return;
+  const res = await fetch("/todos/" + id, { method: "DELETE" });
+  if (res.ok) loadTodos(); else {
+    const d = await res.json(); alert(d.message || "Delete failed");
+  }
+}
+
+function applyFilter(status) {
+  currentFilter.status = status;
+  loadTodos();
+}
+
+function setCategoryFilter(cat) {
+  currentFilter.category = cat;
+  loadTodos();
+}
+
+function searchQ() {
+  currentFilter.q = document.getElementById("search-q").value.trim();
+  loadTodos();
+}
+
+function clearFilters() {
+  currentFilter = { status: "all", category: "All", q: "" };
+  document.getElementById("search-q").value = "";
+  loadTodos();
+}
+
+async function editTodoPrompt(todo) {
+  const newTask = prompt("Edit task", todo.task);
+  if (newTask === null) return;
+  const newCategory = prompt("Category", todo.category) || todo.category;
+  const newDue = prompt("Due date (YYYY-MM-DD)", todo.dueDate || "") || "";
+  const newPriority = prompt("Priority (Low|Medium|High)", todo.priority) || todo.priority;
+
+  const res = await fetch("/todos/" + todo.id, {
+    method: "PUT",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ task: newTask, category: newCategory, dueDate: newDue, priority: newPriority })
+  });
+  if (res.ok) loadTodos(); else {
+    const d = await res.json(); alert(d.message || "Update failed");
+  }
+}
+
+// initial check
+checkAuth();
+</script>
 </body>
 </html>
